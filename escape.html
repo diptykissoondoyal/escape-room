@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SDG Knowledge Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #1e3a8a 0%, #065f46 100%);
+            min-height: 100vh;
+            color: white;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 1.5rem;
+        }
+
+        .hidden-section {
+            display: none;
+        }
+
+        .btn-hover {
+            transition: all 0.3s ease;
+        }
+        .btn-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        .correct-choice {
+            background-color: rgba(16, 185, 129, 0.4) !important;
+            border-color: #10b981 !important;
+        }
+
+        .wrong-choice {
+            background-color: rgba(239, 68, 68, 0.4) !important;
+            border-color: #ef4444 !important;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <!-- Access Gate (PIN Screen) -->
+    <div id="auth-section" class="w-full max-w-md p-8 glass-card text-center animate-fade-in">
+        <div class="mb-6">
+            <div class="w-20 h-20 bg-blue-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
+                <i class="fas fa-lock text-3xl"></i>
+            </div>
+            <h1 class="text-3xl font-bold mb-2">Private Portal</h1>
+            <p class="text-blue-100 opacity-80">Please enter your 4-digit PIN to access the SDG Quiz</p>
+        </div>
+
+        <div class="flex justify-center gap-3 mb-6">
+            <input type="password" maxlength="1" class="pin-box w-12 h-16 text-3xl text-center bg-white/20 border-2 border-white/30 rounded-xl focus:outline-none focus:border-blue-400 text-white" />
+            <input type="password" maxlength="1" class="pin-box w-12 h-16 text-3xl text-center bg-white/20 border-2 border-white/30 rounded-xl focus:outline-none focus:border-blue-400 text-white" />
+            <input type="password" maxlength="1" class="pin-box w-12 h-16 text-3xl text-center bg-white/20 border-2 border-white/30 rounded-xl focus:outline-none focus:border-blue-400 text-white" />
+            <input type="password" maxlength="1" class="pin-box w-12 h-16 text-3xl text-center bg-white/20 border-2 border-white/30 rounded-xl focus:outline-none focus:border-blue-400 text-white" />
+        </div>
+
+        <button onclick="verifyPin()" class="w-full py-4 bg-blue-600 hover:bg-blue-700 rounded-xl font-bold text-lg btn-hover uppercase tracking-wider">
+            Unlock Access
+        </button>
+        
+        <p id="error-msg" class="mt-4 text-red-400 font-medium opacity-0 transition-opacity duration-300">Invalid PIN. Try again.</p>
+        <p class="mt-4 text-xs text-white/40">Hint: Try 1234</p>
+    </div>
+
+    <!-- Quiz Section -->
+    <div id="quiz-section" class="w-full max-w-2xl p-8 glass-card hidden-section">
+        <div class="flex justify-between items-center mb-8">
+            <div>
+                <h2 class="text-2xl font-bold">SDG Challenge</h2>
+                <p id="progress-text" class="text-blue-200">Question 1 of 3</p>
+            </div>
+            <div class="bg-white/20 px-4 py-2 rounded-full">
+                <span id="timer" class="font-mono font-bold">00:00</span>
+            </div>
+        </div>
+
+        <div class="mb-8">
+            <div class="w-full bg-white/10 h-2 rounded-full overflow-hidden">
+                <div id="progress-bar" class="bg-blue-400 h-full transition-all duration-500" style="width: 33%"></div>
+            </div>
+        </div>
+
+        <div id="question-container" class="space-y-6">
+            <h3 id="question-text" class="text-xl font-semibold leading-relaxed">
+                Loading question...
+            </h3>
+            <div id="options-container" class="grid grid-cols-1 gap-4">
+                <!-- Options injected here -->
+            </div>
+            <!-- Feedback Message -->
+            <p id="instant-feedback" class="text-center font-bold text-lg py-2 h-8"></p>
+        </div>
+
+        <div class="mt-10 flex justify-end">
+            <button id="next-btn" onclick="nextQuestion()" disabled class="px-8 py-3 bg-white/10 text-white/50 rounded-lg font-bold cursor-not-allowed transition-all">
+                Next Question <i class="fas fa-arrow-right ml-2"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Failed Section (Score < 3) -->
+    <div id="failed-section" class="w-full max-w-md p-10 glass-card text-center hidden-section">
+        <i class="fas fa-redo-alt text-6xl text-orange-400 mb-6"></i>
+        <h2 class="text-3xl font-bold mb-2">Not Quite Enough</h2>
+        <p class="text-blue-100 mb-8">To "win" and pass this portal, you must get a perfect 3/3 score. Try again!</p>
+        
+        <div class="text-6xl font-black mb-4">
+            <span id="failed-score">0</span><span class="text-2xl text-white/50">/3</span>
+        </div>
+        
+        <button onclick="restartQuiz()" class="w-full py-4 bg-orange-600 hover:bg-orange-700 rounded-xl font-bold text-lg btn-hover">
+            Try Again
+        </button>
+    </div>
+
+    <!-- Winner Section (Score = 3) -->
+    <div id="winner-section" class="w-full max-w-md p-10 glass-card text-center hidden-section">
+        <i class="fas fa-trophy text-6xl text-yellow-400 mb-6"></i>
+        <h2 class="text-3xl font-bold mb-2">Master Achieved!</h2>
+        <p class="text-blue-100 mb-8">Perfect score! You have successfully unlocked the reward.</p>
+        
+        <div class="text-6xl font-black mb-4 text-emerald-400">
+            3<span class="text-2xl text-white/50">/3</span>
+        </div>
+        
+        <div class="text-lg font-medium mb-8 text-emerald-400">You are a true SDG Champion! 🌍</div>
+
+        <button id="claim-btn" class="w-full py-4 bg-emerald-600 hover:bg-emerald-700 rounded-xl font-bold text-lg btn-hover">
+            Claim Your Reward
+        </button>
+    </div>
+
+    <script>
+        const CORRECT_PIN = "1234";
+        const REWARD_URL = "https://tour.panoee.net/preview?tour=698232b3a21bea5ef52d92a2&scene=69823768a21bea18572d9317";
+        
+        const quizData = [
+            {
+                question: "Which SDG aims to 'End poverty in all its forms everywhere'?",
+                options: ["SDG 1", "SDG 5", "SDG 10", "SDG 13"],
+                correct: 0
+            },
+            {
+                question: "How many Sustainable Development Goals were adopted by the UN in 2015?",
+                options: ["12", "15", "17", "20"],
+                correct: 2
+            },
+            {
+                question: "SDG 14 is dedicated to life below water. What is SDG 15 dedicated to?",
+                options: ["Quality Education", "Life on Land", "Clean Energy", "Zero Hunger"],
+                correct: 1
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let selectedOption = null;
+        let seconds = 0;
+        let timerInterval;
+        let isAnswered = false;
+
+        // --- PIN Logic ---
+        const pinBoxes = document.querySelectorAll('.pin-box');
+        pinBoxes.forEach((box, idx) => {
+            box.addEventListener('input', (e) => {
+                if (e.target.value.length === 1 && idx < pinBoxes.length - 1) {
+                    pinBoxes[idx + 1].focus();
+                }
+            });
+            box.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && !e.target.value && idx > 0) {
+                    pinBoxes[idx - 1].focus();
+                }
+            });
+        });
+
+        function verifyPin() {
+            const enteredPin = Array.from(pinBoxes).map(b => b.value).join('');
+            const errorMsg = document.getElementById('error-msg');
+            const authCard = document.getElementById('auth-section');
+
+            if (enteredPin === CORRECT_PIN) {
+                authCard.classList.add('hidden-section');
+                document.getElementById('quiz-section').classList.remove('hidden-section');
+                startQuiz();
+            } else {
+                errorMsg.style.opacity = '1';
+                authCard.classList.add('shake');
+                pinBoxes.forEach(b => b.value = '');
+                pinBoxes[0].focus();
+                setTimeout(() => {
+                    errorMsg.style.opacity = '0';
+                    authCard.classList.remove('shake');
+                }, 1000);
+            }
+        }
+
+        // --- Quiz Logic ---
+        function startQuiz() {
+            seconds = 0;
+            score = 0;
+            currentQuestion = 0;
+            startTimer();
+            loadQuestion();
+        }
+
+        function restartQuiz() {
+            document.getElementById('failed-section').classList.add('hidden-section');
+            document.getElementById('quiz-section').classList.remove('hidden-section');
+            startQuiz();
+        }
+
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                seconds++;
+                const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
+                const secs = (seconds % 60).toString().padStart(2, '0');
+                document.getElementById('timer').innerText = `${mins}:${secs}`;
+            }, 1000);
+        }
+
+        function loadQuestion() {
+            const q = quizData[currentQuestion];
+            selectedOption = null;
+            isAnswered = false;
+            
+            document.getElementById('progress-text').innerText = `Question ${currentQuestion + 1} of ${quizData.length}`;
+            document.getElementById('progress-bar').style.width = `${((currentQuestion + 1) / quizData.length) * 100}%`;
+            document.getElementById('question-text').innerText = q.question;
+            document.getElementById('instant-feedback').innerText = "";
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full p-4 text-left glass-card border-none hover:bg-white/20 transition-all flex items-center justify-between group";
+                btn.innerHTML = `<span>${opt}</span><div class="status-icon w-6 h-6 border-2 border-white/30 rounded-full group-hover:border-blue-400 transition-colors"></div>`;
+                btn.onclick = () => selectOption(idx, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.disabled = true;
+            nextBtn.className = "px-8 py-3 bg-white/10 text-white/50 rounded-lg font-bold cursor-not-allowed transition-all";
+            nextBtn.innerText = currentQuestion === quizData.length - 1 ? "Finish Quiz" : "Next Question";
+        }
+
+        function selectOption(index, element) {
+            if (isAnswered) return;
+            
+            isAnswered = true;
+            selectedOption = index;
+            const correctIndex = quizData[currentQuestion].correct;
+            const feedbackEl = document.getElementById('instant-feedback');
+            const allBtns = document.querySelectorAll('.option-btn');
+
+            if (index === correctIndex) {
+                element.classList.add('correct-choice');
+                element.querySelector('.status-icon').innerHTML = '<i class="fas fa-check text-xs text-white"></i>';
+                feedbackEl.innerText = "Correct! Well done.";
+                feedbackEl.className = "text-center font-bold text-lg py-2 h-8 text-emerald-400";
+                score++;
+            } else {
+                element.classList.add('wrong-choice');
+                element.querySelector('.status-icon').innerHTML = '<i class="fas fa-times text-xs text-white"></i>';
+                feedbackEl.innerText = "Incorrect answer.";
+                feedbackEl.className = "text-center font-bold text-lg py-2 h-8 text-red-400";
+                allBtns[correctIndex].classList.add('correct-choice');
+                allBtns[correctIndex].querySelector('.status-icon').innerHTML = '<i class="fas fa-check text-xs text-white"></i>';
+            }
+
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.disabled = false;
+            nextBtn.className = "px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold transition-all shadow-lg btn-hover";
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < quizData.length) {
+                loadQuestion();
+            } else {
+                evaluateResult();
+            }
+        }
+
+        function evaluateResult() {
+            clearInterval(timerInterval);
+            document.getElementById('quiz-section').classList.add('hidden-section');
+            
+            if (score === quizData.length) {
+                document.getElementById('winner-section').classList.remove('hidden-section');
+                document.getElementById('claim-btn').onclick = function() {
+                    window.location.href = REWARD_URL;
+                };
+            } else {
+                document.getElementById('failed-score').innerText = score;
+                document.getElementById('failed-section').classList.remove('hidden-section');
+            }
+        }
+    </script>
+</body>
+</html>
